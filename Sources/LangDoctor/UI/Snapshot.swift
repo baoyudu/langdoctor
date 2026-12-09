@@ -32,6 +32,31 @@ enum Snapshot {
                    to: "\(outputDir)/editor-\(suffix).png")
         }
         renderMarks(to: outputDir)
+        renderHUD(to: outputDir)
+    }
+
+    /// Every HUD state on a light and a dark backdrop.
+    private static func renderHUD(to dir: String) {
+        let messages: [HUDMessage] = [
+            HUDMessage(.working, "正在翻译", detail: "Claude"),
+            HUDMessage(.success, "已润色", shortcut: ("⌘Z", "撤销")),
+            HUDMessage(.unchanged, "无需修改", detail: "原文已经很好"),
+            HUDMessage(.info, "LangDoctor 已就绪", detail: "在输入框连按三下空格试试"),
+            HUDMessage(.warning, "文本太长，已跳过", detail: "5210 / 4000 字"),
+            HUDMessage(.error, "处理失败", detail: "HTTP 401：invalid x-api-key"),
+            HUDMessage(.error, "处理失败", detail: "无法连接到服务器：The request timed out. 请检查网络或代理设置，以及 Base URL 是否正确。"),
+        ]
+        let sheet = HStack(spacing: 0) {
+            ForEach([false, true], id: \.self) { dark in
+                VStack(alignment: .leading, spacing: 18) {
+                    ForEach(messages.indices, id: \.self) { HUDBubble(message: messages[$0]) }
+                }
+                .padding(36)
+                .frame(width: 540, height: 560, alignment: .topLeading)
+                .background(dark ? Color(white: 0.12) : Color(white: 0.96))
+            }
+        }
+        render(sheet, size: NSSize(width: 1080, height: 560), appearance: .aqua, to: "\(dir)/hud.png")
     }
 
     /// The menu-bar glyphs (idle / busy) on light and dark bars at 1× and 2× plus a magnified copy,

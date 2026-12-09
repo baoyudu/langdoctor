@@ -97,9 +97,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 timer.invalidate()
                 self.permissionTimer = nil
                 self.updateIcon()
-                self.hud.show("LangDoctor 已就绪", near: nil)
+                self.hud.show(HUDMessage(.info, "LangDoctor 已就绪", detail: self.readyHint), near: nil, duration: 2.4)
             }
         }
+    }
+
+    private var readyHint: String {
+        if config.tripleSpace { return "在输入框连按三下空格试试" }
+        if !config.hotkey.isEmpty { return "按 \(Hotkey.display(config.hotkey)) 处理当前输入框" }
+        return "在设置中开启触发方式"
     }
 
     // MARK: - The main flow
@@ -121,7 +127,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let element, TextBridge.isSecure(element) { return }
 
         guard let provider = config.activeProvider else {
-            hud.show("请先在设置中添加模型服务", near: anchor, duration: 3)
+            hud.show(HUDMessage(.warning, "还没有模型服务", detail: "请先在设置中添加"), near: anchor, duration: 3)
             return
         }
 
@@ -132,7 +138,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let copied = await TextBridge.copyAll()
         clipboard.restore()
         guard let raw = copied else {
-            hud.show("没有读到文本", near: anchor)
+            hud.show(HUDMessage(.warning, "没有读到文本"), near: anchor)
             return
         }
         // Collapse the selection (caret goes to the end) so typing during the wait can't wipe the field.
@@ -148,12 +154,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return
         }
         guard text.count <= config.maxChars else {
-            hud.show("文本太长（\(text.count) 字 > \(config.maxChars)），已跳过", near: anchor, duration: 2.5)
+            hud.show(HUDMessage(.warning, "文本太长，已跳过", detail: "\(text.count) / \(config.maxChars) 字"),
+                     near: anchor, duration: 2.5)
             return
         }
 
         let valueBefore = element.flatMap(TextBridge.value(of:))
-        hud.show("✍️ \(provider.name) 正在处理…", near: anchor, duration: nil)
+        let translating = text.unicodeScalars.contains { $0.properties.isIdeographic }
+        hud.show(HUDMessage(.working, translating ? "正在翻译" : "正在润色", detail: provider.name),
+                 near: anchor, duration: nil)
 
         // 2. Ask the model.
         let result: String
@@ -161,7 +170,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             result = try await LLMClient(provider: provider, extraInstructions: config.extraInstructions)
                 .rewrite(text)
         } catch {
-            hud.show("⚠️ \(error.localizedDescription)", near: anchor, duration: 4)
+            hud.show(HUDMessage(.error, "处理失败", detail: error.localizedDescription), near: anchor, duration: 4.5)
             if stillFocused(pid: pid, element: element, valueBefore: valueBefore) {
                 TextBridge.deleteBackward(count: triggerSpaces)
             }
@@ -172,12 +181,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         // 3. Only write back if the user is still in the same, unchanged field.
         guard stillFocused(pid: pid, element: element, valueBefore: valueBefore) else {
-            hud.show("输入框已变化，结果没有写入（可在菜单中复制）", near: nil, duration: 3)
+            hud.show(HUDMessage(.warning, "输入框已变化", detail: "结果未写入，可在菜单栏复制"), near: nil, duration: 3.2)
             return
         }
         if result == text {
             TextBridge.deleteBackward(count: triggerSpaces)
-            hud.show("👍 无需修改", near: anchor)
+            hud.show(HUDMessage(.unchanged, "无需修改", detail: "原文已经很好"), near: anchor)
             return
         }
 
@@ -185,7 +194,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let clipboardBeforePaste = TextBridge.PasteboardSnapshot()
         await TextBridge.replaceAll(with: result)
         clipboardBeforePaste.restore()
-        hud.show("✓ 已替换（⌘Z 可撤销）", near: anchor)
+        hud.show(HUDMessage(.success, translating ? "已翻译" : "已润色", shortcut: ("⌘Z", "撤销")), near: anchor, duration: 2.2)
     }
 
     private func stillFocused(pid: pid_t, element: AXUIElement?, valueBefore: String?) -> Bool {
@@ -276,7 +285,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard let id = sender.representedObject as? UUID else { return }
         state.activate(id)
         if let provider = config.activeProvider {
-            hud.show("已切换到 \(provider.name)", near: nil)
+            hud.show(HUDMessage(.info, "已切换到 \(provider.name)", detail: provider.model.isEmpty ? nil : provider.model),
+                     near: nil)
         }
     }
 
