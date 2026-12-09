@@ -200,17 +200,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func updateIcon() {
         guard let button = statusItem?.button else { return }
-        let symbol: String
-        if !monitor.isRunning {
-            symbol = "exclamationmark.triangle"
-        } else if busy {
-            symbol = "ellipsis.bubble"
+        if monitor.isRunning {
+            // "• • ✦" when idle, "• • •" while a request is running.
+            button.image = Logo.menuBarImage(busy: busy)
         } else {
-            symbol = "character.bubble"
+            let image = NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: "LangDoctor")
+            image?.isTemplate = true
+            button.image = image
         }
-        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: "LangDoctor")
-        image?.isTemplate = true
-        button.image = image
         button.appearsDisabled = !state.enabled
     }
 

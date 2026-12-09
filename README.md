@@ -98,8 +98,13 @@ Sources/LangDoctor/
   Config.swift           服务和配置的数据结构、读写与迁移
   UI/SettingsView.swift  设置窗口各页面
   UI/ProviderEditor.swift 添加/编辑服务
-  UI/Components.swift    快捷键录制、图标等组件
+  UI/Components.swift    快捷键录制、徽章等组件
+  UI/Logo.swift          Logo 几何形状：菜单栏图标、设置里的应用图标
 ```
+
+## 图标
+
+`assets/icon.svg` 由 `scripts/make-icon.py` 生成：深色圆角方形底上一个绿色对话气泡，里面是「• • ✦」，代表连按三下空格，最后一下把文字修好。构建时 `scripts/render-icon.swift` 用 AppKit 把它渲染成 `.icns`，保留透明圆角。菜单栏图标和设置窗口里的图标在 `UI/Logo.swift` 中用同一套坐标绘制；改图标时两处要一起改。
 
 ## 发布新版本
 

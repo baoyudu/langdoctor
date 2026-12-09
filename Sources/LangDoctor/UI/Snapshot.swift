@@ -31,6 +31,45 @@ enum Snapshot {
             render(editor, size: NSSize(width: 560, height: 640), appearance: appearance,
                    to: "\(outputDir)/editor-\(suffix).png")
         }
+        renderMarks(to: outputDir)
+    }
+
+    /// The menu-bar glyphs (idle / busy) on light and dark bars at 1× and 2× plus a magnified copy,
+    /// and the in-app mark at a few sizes.
+    private static func renderMarks(to dir: String) {
+        let sheet = NSImage(size: NSSize(width: 520, height: 300), flipped: true) { _ in
+            for (row, dark) in [false, true].enumerated() {
+                let y = CGFloat(row) * 110
+                (dark ? NSColor(white: 0.16, alpha: 1) : NSColor(white: 0.93, alpha: 1)).setFill()
+                NSRect(x: 0, y: y, width: 520, height: 110).fill()
+                let fg: NSColor = dark ? .white : .black
+                for (i, busy) in [false, true].enumerated() {
+                    let x = 20 + CGFloat(i) * 250
+                    for (j, scale) in [CGFloat(1), 2, 5].enumerated() {
+                        let size = NSSize(width: 18 * scale, height: 16 * scale)
+                        let origin = NSPoint(x: x + [0, 30, 80][j], y: y + 55 - size.height / 2)
+                        let tinted = NSImage(size: size, flipped: false) { rect in
+                            Logo.menuBarImage(busy: busy).draw(in: rect)
+                            fg.set()
+                            rect.fill(using: .sourceAtop)
+                            return true
+                        }
+                        tinted.draw(in: NSRect(origin: origin, size: size))
+                    }
+                }
+            }
+            return true
+        }
+        if let tiff = sheet.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
+           let png = rep.representation(using: .png, properties: [:]) {
+            try? png.write(to: URL(fileURLWithPath: "\(dir)/menubar.png"))
+        }
+        let marks = HStack(alignment: .center, spacing: 24) {
+            ForEach([96, 48, 28], id: \.self) { AppMark(size: CGFloat($0)) }
+        }
+        .padding(30)
+        .background(Color(white: 0.95))
+        render(marks, size: NSSize(width: 330, height: 160), appearance: .aqua, to: "\(dir)/appmark.png")
     }
 
     private static func render<V: View>(_ view: V, size: NSSize, appearance: NSAppearance.Name, to path: String) {

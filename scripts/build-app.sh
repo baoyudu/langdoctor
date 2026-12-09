@@ -39,20 +39,12 @@ if [ -n "$VERSION" ]; then
   /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $VERSION" "$APP/Contents/Info.plist"
 fi
 
-# App icon from assets/icon.svg (best effort; Quick Look renders SVG).
-if [ -f assets/icon.svg ]; then
-  tmp=$(mktemp -d)
-  if qlmanage -t -s 1024 -o "$tmp" assets/icon.svg >/dev/null 2>&1 && [ -f "$tmp/icon.svg.png" ]; then
-    iconset="$tmp/AppIcon.iconset"
-    mkdir -p "$iconset"
-    for size in 16 32 128 256 512; do
-      sips -z $size $size "$tmp/icon.svg.png" --out "$iconset/icon_${size}x${size}.png" >/dev/null
-      sips -z $((size * 2)) $((size * 2)) "$tmp/icon.svg.png" --out "$iconset/icon_${size}x${size}@2x.png" >/dev/null
-    done
-    iconutil -c icns "$iconset" -o "$APP/Contents/Resources/AppIcon.icns" || true
-  fi
-  rm -rf "$tmp"
-fi
+# App icon: render assets/icon.svg (regenerate it with scripts/make-icon.py) with AppKit, which keeps
+# the transparent corners (Quick Look would flatten them onto white).
+iconset=$(mktemp -d)/AppIcon.iconset
+swift scripts/render-icon.swift assets/icon.svg "$iconset"
+iconutil -c icns "$iconset" -o "$APP/Contents/Resources/AppIcon.icns"
+rm -rf "$(dirname "$iconset")"
 
 # Signing. macOS ties the Accessibility permission to the code signature: with ad-hoc signing
 # ("-") every rebuild looks like a new app and the permission has to be granted again.

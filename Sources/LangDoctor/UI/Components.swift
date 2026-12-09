@@ -51,23 +51,6 @@ struct ProviderBadge: View {
     }
 }
 
-/// The app's mark (matches assets/icon.svg), drawn so it looks right even when run unbundled.
-struct AppMark: View {
-    var size: CGFloat = 32
-
-    var body: some View {
-        Text("L")
-            .font(.system(size: size * 0.5, weight: .semibold))
-            .foregroundStyle(.white)
-            .frame(width: size, height: size)
-            .background(
-                RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
-                    .fill(Color.brand.gradient)
-                    .shadow(color: .black.opacity(0.12), radius: 1, y: 0.5)
-            )
-    }
-}
-
 /// Small rounded label, e.g. "使用中" or an API format.
 struct Pill: View {
     let text: String
