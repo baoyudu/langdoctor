@@ -1,0 +1,37 @@
+cask "langdoctor" do
+  version "__VERSION__"
+  sha256 "__SHA256__"
+
+  url "__URL__"
+  name "LangDoctor"
+  desc "Tap space three times to translate or polish English in any text field"
+  homepage "https://github.com/baoyudu/langdoctor"
+
+  livecheck do
+    skip "Updated by scripts/release.sh"
+  end
+
+  depends_on macos: :ventura
+
+  app "LangDoctor.app"
+
+  # The app is not notarized; drop the quarantine flag so Gatekeeper doesn't block the first launch.
+  postflight_steps do
+    run "/usr/bin/xattr",
+        args:           ["-dr", "com.apple.quarantine", "{{appdir}}/LangDoctor.app"],
+        writable_paths: ["LangDoctor.app"],
+        writable_base:  :appdir
+  end
+
+  uninstall quit: "dev.langdoctor.LangDoctor"
+
+  zap trash: "~/.config/langdoctor"
+
+  caveats <<~EOS
+    Open LangDoctor, then allow it in:
+      System Settings → Privacy & Security → Accessibility
+
+    After each upgrade, remove the old LangDoctor entry from that list and add it again
+    (the app is ad-hoc signed, so macOS treats every version as a new app).
+  EOS
+end
